@@ -59,7 +59,7 @@
             <button id="btn-google-logout" onclick="window.handleGoogleSignOut && window.handleGoogleSignOut()" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-red-600 border border-red-200 hover:bg-red-50 transition">Sair</button>
           </div>
           <p class="text-xs text-slate-500 mt-1">
-            Edital: <strong class="text-slate-700">18/12/2026</strong> • Inscrições: <strong class="text-slate-700">21/12 a 04/02</strong> • Prova: <strong class="text-slate-700" id="header-exam-date-text">21/03/2027</strong> • 116 vagas (R$ 12.735,99) • Discursiva: Dir. Tributário e Previdenciário
+            Edital: <strong class="text-slate-700">18/12/2026</strong> • Início: <strong class="text-slate-700">21/12/2026</strong> • Inscrições: <strong class="text-slate-700">21/12 a 04/02</strong> • Prova: <strong class="text-slate-700" id="header-exam-date-text">21/03/2027</strong> • 116 vagas (R$ 12.735,99) • Discursiva: Dir. Tributário e Previdenciário
           </p>
         </div>
 
@@ -685,7 +685,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.subjects) && Array.isArray(parsed.tasks)) {
-            if (!parsed.startDate) parsed.startDate = '2026-12-21';
+            parsed.startDate = parsed.startDate || '2026-12-21';
             return parsed;
           }
         }
@@ -709,6 +709,7 @@
     window.applyRemoteState = function(remoteState) {
       if (remoteState && Array.isArray(remoteState.subjects) && Array.isArray(remoteState.tasks)) {
         state = remoteState;
+        if (!state.startDate) state.startDate = '2026-12-21';
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {}
@@ -794,13 +795,15 @@
     }
 
     function getWeekRangeLabel(weekNum) {
-      const base = new Date((state.startDate || '2026-12-21') + 'T12:00:00');
+      const startIso = state.startDate || '2026-12-21';
+      const [y, m, d] = startIso.split('-').map(Number);
+      const base = new Date(y, (m || 12) - 1, d || 21, 12, 0, 0);
       if (isNaN(base.getTime())) return '';
       const start = new Date(base);
       start.setDate(base.getDate() + (weekNum - 1) * 7);
       const end = new Date(start);
       end.setDate(start.getDate() + 6);
-      const fmt = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const fmt = dt => `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
       return `${fmt(start)}–${fmt(end)}`;
     }
 
@@ -946,7 +949,7 @@
         const range = getWeekRangeLabel(w);
         html += `<button onclick="setActiveWeek(${w})" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
           active ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-        }">Semana ${String(w).padStart(2, '0')} <span class="${active ? 'text-blue-100' : 'text-slate-400'} font-normal ml-0.5">${range ? `(${range}) • ` : ''}(${count})</span></button>`;
+        }">Semana ${String(w).padStart(2, '0')}${range ? ` <span class="${active ? 'text-blue-100' : 'text-slate-500'} font-medium">(${range})</span>` : ''} <span class="${active ? 'text-blue-100' : 'text-slate-400'} font-normal ml-0.5">(${count})</span></button>`;
       }
       container.innerHTML = html;
     }
