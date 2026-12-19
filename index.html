@@ -55,6 +55,8 @@
             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">RFB 2027 • Analista-Tributário <span class="text-blue-600">(FGV)</span></h1>
             <span class="badge-tag text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">ATRFB</span>
             <span id="cloud-status-badge" class="badge-tag text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">⏳ Conectando à nuvem...</span>
+            <button id="btn-google-login" onclick="window.handleGoogleSignIn && window.handleGoogleSignIn()" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 transition">🔑 Entrar com Google</button>
+            <button id="btn-google-logout" onclick="window.handleGoogleSignOut && window.handleGoogleSignOut()" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-red-600 border border-red-200 hover:bg-red-50 transition">Sair</button>
           </div>
           <p class="text-xs text-slate-500 mt-1">
             Edital: <strong class="text-slate-700">18/12/2026</strong> • Prova: <strong class="text-slate-700" id="header-exam-date-text">21/03/2027</strong> • 116 vagas imediatas • R$ 12.735,99 • Nível Superior
@@ -86,6 +88,7 @@
           <div class="flex flex-wrap items-center gap-1.5">
             <button onclick="openTaskModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm">+ Novo Tópico</button>
             <button onclick="openSubjectModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200 transition">+ Disciplina</button>
+            <button onclick="openFirebaseModal()" title="Configurar Firebase próprio" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition">☁️ Firebase</button>
             <button onclick="exportJSON()" title="Exportar Backup JSON" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition">JSON</button>
             <button onclick="exportCSV()" title="Exportar CSV" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition">CSV</button>
             <label title="Importar Backup JSON" class="cursor-pointer text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition">
@@ -516,6 +519,28 @@
           <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">Adicionar</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: CONFIGURAR FIREBASE ===================== -->
+  <div id="firebase-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+        <h3 class="text-base font-bold text-slate-900">☁️ Conectar seu Firebase (Google)</h3>
+        <button onclick="closeFirebaseModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs text-slate-600">
+        <p>Cole abaixo o objeto JSON de configuração (<code class="bg-slate-100 px-1 rounded text-slate-800">firebaseConfig</code>) do seu projeto Firebase para sincronizar entre celular e notebook via <strong>GitHub Pages</strong>.</p>
+        <textarea id="fb-config-input" rows="8" placeholder='{\n  "apiKey": "...",\n  "authDomain": "...",\n  "projectId": "...",\n  "storageBucket": "...",\n  "messagingSenderId": "...",\n  "appId": "..."\n}' class="w-full border border-slate-300 rounded-lg p-3 font-mono text-[11px] bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        <p class="text-[11px] text-slate-500">Dica: Você também pode colar essas mesmas chaves diretamente na constante <code class="bg-slate-100 px-1 rounded">CUSTOM_FIREBASE_CONFIG</code> dentro do arquivo HTML antes de subir no GitHub.</p>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button type="button" onclick="clearCustomFirebaseConfig()" class="px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Desconectar</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeFirebaseModal()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Cancelar</button>
+            <button type="button" onclick="saveCustomFirebaseConfig()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">Salvar e Conectar</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1724,6 +1749,39 @@
     }
 
     /* =====================================================================
+       MODAL: FIREBASE CONFIG (GITHUB PAGES / EXTERNO)
+       ===================================================================== */
+    function openFirebaseModal() {
+      const saved = localStorage.getItem('rfb_custom_firebase_config') || '';
+      document.getElementById('fb-config-input').value = saved;
+      document.getElementById('firebase-modal').classList.remove('hidden');
+    }
+    function closeFirebaseModal() {
+      document.getElementById('firebase-modal').classList.add('hidden');
+    }
+    function saveCustomFirebaseConfig() {
+      const raw = document.getElementById('fb-config-input').value.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) {
+          throw new Error('Campos obrigatórios ausentes.');
+        }
+        localStorage.setItem('rfb_custom_firebase_config', JSON.stringify(parsed, null, 2));
+        closeFirebaseModal();
+        showToast('Firebase salvo! Recarregando para conectar...', 'success');
+        setTimeout(() => location.reload(), 600);
+      } catch (e) {
+        showToast('JSON inválido. Cole apenas o objeto { "apiKey": ..., "projectId": ... }.', 'error');
+      }
+    }
+    function clearCustomFirebaseConfig() {
+      localStorage.removeItem('rfb_custom_firebase_config');
+      closeFirebaseModal();
+      showToast('Configuração personalizada removida.', 'info');
+      setTimeout(() => location.reload(), 600);
+    }
+
+    /* =====================================================================
        BACKUP: EXPORT JSON / CSV, IMPORT JSON, RESET
        ===================================================================== */
     function exportJSON() {
@@ -1792,82 +1850,147 @@
   <!-- CLOUD SYNC MODULE (FIREBASE FIRESTORE) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+    // OPCIONAL: Para deixar já conectado no GitHub Pages sem precisar colar no navegador,
+    // substitua null pelo objeto firebaseConfig do seu projeto Firebase.
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCRlYrIFvFy5Wj02CwE7oCn09Z0z008MUM",
+      authDomain: "rfb-2027-estudos.firebaseapp.com",
+      projectId: "rfb-2027-estudos",
+      storageBucket: "rfb-2027-estudos.firebasestorage.app",
+      messagingSenderId: "737353427426",
+      appId: "1:737353427426:web:fde26f345ebd11a408f1bb",
+      measurementId: "G-WKYGND7J2X"
+    };
+
     const badge = document.getElementById('cloud-status-badge');
+    const loginBtn = document.getElementById('btn-google-login');
+    const logoutBtn = document.getElementById('btn-google-logout');
     const setBadge = (text, cls) => {
       if (!badge) return;
       badge.textContent = text;
       badge.className = `badge-tag text-[11px] font-semibold px-2 py-0.5 rounded-full border ${cls}`;
     };
 
+    function getActiveFirebaseConfig() {
+      if (CUSTOM_FIREBASE_CONFIG && CUSTOM_FIREBASE_CONFIG.apiKey) {
+        return { config: CUSTOM_FIREBASE_CONFIG, isCustom: true };
+      }
+      try {
+        const stored = localStorage.getItem('rfb_custom_firebase_config');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed && parsed.apiKey && parsed.projectId) {
+            return { config: parsed, isCustom: true };
+          }
+        }
+      } catch (e) {}
+      if (typeof __firebase_config !== 'undefined') {
+        return { config: JSON.parse(__firebase_config), isCustom: false };
+      }
+      return null;
+    }
+
     async function initCloudSync() {
-      if (typeof __firebase_config === 'undefined') {
+      const fb = getActiveFirebaseConfig();
+      if (!fb) {
         setBadge('💾 Salvo localmente', 'bg-slate-100 text-slate-600 border-slate-200');
         return;
       }
 
       try {
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'rfb-2027-atrfb';
+        const app = initializeApp(fb.config);
         const auth = getAuth(app);
         const db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        const user = auth.currentUser;
-        if (!user) {
-          setBadge('💾 Salvo localmente', 'bg-slate-100 text-slate-600 border-slate-200');
-          return;
-        }
-
-        const stateDocRef = doc(db, 'artifacts', appId, 'users', user.uid, 'study_platform', 'state');
+        let unsubscribeSnap = null;
         let isApplyingRemote = false;
 
-        cloudSyncFn = async (newState) => {
-          if (isApplyingRemote || !auth.currentUser) return;
-          try {
-            setBadge('🔄 Salvando na nuvem...', 'bg-blue-50 text-blue-700 border-blue-200');
-            await setDoc(stateDocRef, {
-              payload: JSON.stringify(newState),
-              updatedAt: new Date().toISOString()
-            });
-            setBadge('☁️ Sincronizado na nuvem', 'bg-emerald-50 text-emerald-700 border-emerald-200');
-          } catch (err) {
-            console.error('Erro ao salvar na nuvem:', err);
-            setBadge('⚠️ Erro ao sincronizar', 'bg-amber-50 text-amber-700 border-amber-200');
-          }
+        const attachUserSync = (user) => {
+          if (unsubscribeSnap) { unsubscribeSnap(); unsubscribeSnap = null; }
+          if (!user) return;
+
+          const stateDocRef = doc(db, 'artifacts', appId, 'users', user.uid, 'study_platform', 'state');
+
+          cloudSyncFn = async (newState) => {
+            if (isApplyingRemote || !auth.currentUser) return;
+            try {
+              setBadge('🔄 Salvando na nuvem...', 'bg-blue-50 text-blue-700 border-blue-200');
+              await setDoc(stateDocRef, {
+                payload: JSON.stringify(newState),
+                updatedAt: new Date().toISOString()
+              });
+              setBadge('☁️ Sincronizado na nuvem', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+            } catch (err) {
+              console.error('Erro ao salvar na nuvem:', err);
+              setBadge('⚠️ Erro ao sincronizar', 'bg-amber-50 text-amber-700 border-amber-200');
+            }
+          };
+
+          unsubscribeSnap = onSnapshot(
+            stateDocRef,
+            (snap) => {
+              if (snap.exists() && snap.data()?.payload) {
+                try {
+                  isApplyingRemote = true;
+                  const remote = JSON.parse(snap.data().payload);
+                  window.applyRemoteState(remote);
+                  setBadge('☁️ Sincronizado na nuvem', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+                } catch (e) {
+                  console.error('Erro ao ler dados da nuvem:', e);
+                } finally {
+                  isApplyingRemote = false;
+                }
+              } else {
+                cloudSyncFn(state);
+              }
+            },
+            (err) => {
+              console.error('Erro no listener da nuvem:', err);
+              setBadge('💾 Salvo localmente', 'bg-slate-100 text-slate-600 border-slate-200');
+            }
+          );
         };
 
-        onSnapshot(
-          stateDocRef,
-          (snap) => {
-            if (snap.exists() && snap.data()?.payload) {
-              try {
-                isApplyingRemote = true;
-                const remote = JSON.parse(snap.data().payload);
-                window.applyRemoteState(remote);
-                setBadge('☁️ Sincronizado na nuvem', 'bg-emerald-50 text-emerald-700 border-emerald-200');
-              } catch (e) {
-                console.error('Erro ao ler dados da nuvem:', e);
-              } finally {
-                isApplyingRemote = false;
-              }
-            } else {
-              cloudSyncFn(state);
+        if (fb.isCustom) {
+          window.handleGoogleSignIn = async () => {
+            try {
+              const provider = new GoogleAuthProvider();
+              await signInWithPopup(auth, provider);
+            } catch (err) {
+              console.error('Erro no login Google:', err);
+              showToast('Erro ao entrar com Google. Verifique se o domínio está autorizado no Firebase.', 'error');
             }
-          },
-          (err) => {
-            console.error('Erro no listener da nuvem:', err);
-            setBadge('💾 Salvo localmente', 'bg-slate-100 text-slate-600 border-slate-200');
+          };
+          window.handleGoogleSignOut = async () => {
+            await signOut(auth);
+            cloudSyncFn = null;
+            showToast('Desconectado da conta Google.', 'info');
+          };
+
+          onAuthStateChanged(auth, (user) => {
+            if (user) {
+              if (loginBtn) loginBtn.classList.add('hidden');
+              if (logoutBtn) logoutBtn.classList.remove('hidden');
+              attachUserSync(user);
+            } else {
+              if (loginBtn) loginBtn.classList.remove('hidden');
+              if (logoutBtn) logoutBtn.classList.add('hidden');
+              if (unsubscribeSnap) { unsubscribeSnap(); unsubscribeSnap = null; }
+              cloudSyncFn = null;
+              setBadge('🔑 Faça login para sincronizar', 'bg-amber-50 text-amber-800 border-amber-200');
+            }
+          });
+        } else {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
           }
-        );
+          attachUserSync(auth.currentUser);
+        }
       } catch (e) {
         console.error('Falha na inicialização da nuvem:', e);
         setBadge('💾 Salvo localmente', 'bg-slate-100 text-slate-600 border-slate-200');
