@@ -807,6 +807,16 @@
       return `${fmt(start)}–${fmt(end)}`;
     }
 
+    function getDayDateLabel(weekNum, dayIndex) {
+      const startIso = state.startDate || '2026-12-21';
+      const [y, m, d] = startIso.split('-').map(Number);
+      const base = new Date(y, (m || 12) - 1, d || 21, 12, 0, 0);
+      if (isNaN(base.getTime())) return '';
+      const dt = new Date(base);
+      dt.setDate(base.getDate() + (weekNum - 1) * 7 + dayIndex);
+      return `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    }
+
     /* =====================================================================
        HEADER, COUNTDOWN & CALENDAR
        ===================================================================== */
@@ -1065,14 +1075,15 @@
       const container = document.getElementById('plan-content');
       if (state.planView === 'days') {
         container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">${
-          DAYS_ORDER.map(day => {
+          DAYS_ORDER.map((day, idx) => {
             const list = tasks.filter(t => t.day === day);
             const mins = list.reduce((a, b) => a + parseTimeToMinutes(b.estimatedTime), 0);
             const isSun = day === 'Domingo';
+            const dayDate = getDayDateLabel(state.activeWeek, idx);
             return `
               <div class="bg-slate-100/80 border ${isSun ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'} rounded-2xl p-2.5 flex flex-col gap-2 min-h-[180px]">
                 <div class="flex items-center justify-between px-1">
-                  <span class="text-xs font-bold ${isSun ? 'text-amber-900' : 'text-slate-800'}">${day}</span>
+                  <span class="text-xs font-bold ${isSun ? 'text-amber-900' : 'text-slate-800'}">${day} <span class="font-normal text-[10px] ${isSun ? 'text-amber-700' : 'text-slate-500'}">${dayDate}</span></span>
                   <span class="text-[10px] font-mono font-semibold text-slate-500">${formatMinutesToTime(mins)}</span>
                 </div>
                 <div class="flex flex-col gap-2">
