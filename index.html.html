@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RFB 2027 • Analista-Tributário (FGV) — Plataforma de Estudos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Outfit', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+    }
+    body {
+      font-family: var(--font-body);
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    h1, h2, h3, h4, .font-display, button, .badge-tag {
+      font-family: var(--font-display);
+    }
+    .kanban-col.drag-over {
+      background-color: #eff6ff !important;
+      border-color: #3b82f6 !important;
+      border-style: dashed !important;
+    }
+    .task-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .cal-day { aspect-ratio: 1 / 1; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[999] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- HEADER GLOBAL -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand & Concurso -->
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-display font-bold text-sm">RF</div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">RFB 2027 • Analista-Tributário <span class="text-blue-600">(FGV)</span></h1>
+            <span class="badge-tag text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">ATRFB</span>
+            <span id="cloud-status-badge" class="badge-tag text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">⏳ Conectando à nuvem...</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            Edital: <strong class="text-slate-700">18/12/2026</strong> • Prova: <strong class="text-slate-700" id="header-exam-date-text">21/03/2027</strong> • 116 vagas imediatas • R$ 12.735,99 • Nível Superior
+          </p>
+        </div>
+
+        <!-- Countdown & Quick Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Countdown pills -->
+          <div class="flex items-center gap-2 bg-slate-900 text-white px-3 py-1.5 rounded-xl text-xs">
+            <div class="text-center pr-2 border-r border-slate-700">
+              <div class="font-display font-bold text-sm leading-none text-amber-400" id="cd-days">--</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">dias</div>
+            </div>
+            <div class="text-center pr-2 border-r border-slate-700">
+              <div class="font-display font-bold text-sm leading-none" id="cd-weeks">--</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">sem.</div>
+            </div>
+            <div class="text-center pr-2 border-r border-slate-700">
+              <div class="font-display font-bold text-sm leading-none" id="cd-months">--</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">meses</div>
+            </div>
+            <button onclick="toggleCalendarPanel()" class="text-[11px] font-medium px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+              📅 Calendário
+            </button>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="openTaskModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm">+ Novo Tópico</button>
+            <button onclick="openSubjectModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200 transition">+ Disciplina</button>
+            <button onclick="exportJSON()" title="Exportar Backup JSON" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition">JSON</button>
+            <button onclick="exportCSV()" title="Exportar CSV" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition">CSV</button>
+            <label title="Importar Backup JSON" class="cursor-pointer text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition">
+              Importar
+              <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+            </label>
+            <button onclick="confirmResetAll()" title="Restaurar dados iniciais" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white text-red-600 hover:bg-red-50 border border-red-200 transition">Restaurar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <nav class="flex items-center gap-1 mt-3 overflow-x-auto pb-0.5" id="main-nav">
+        <button data-tab="planejamento" onclick="switchTab('planejamento')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">A. Planejamento Semanal</button>
+        <button data-tab="ciclo" onclick="switchTab('ciclo')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">B. Ciclo de Estudos</button>
+        <button data-tab="materias" onclick="switchTab('materias')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">C. Matérias (Edital)</button>
+        <button data-tab="estatisticas" onclick="switchTab('estatisticas')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">D. Estatísticas & Progresso</button>
+        <button data-tab="tempo" onclick="switchTab('tempo')" class="nav-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">E. Tempo de Estudos</button>
+      </nav>
+    </div>
+
+    <!-- EXPANDABLE CALENDAR PANEL -->
+    <div id="calendar-panel" class="hidden border-t border-slate-200 bg-slate-50">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-3 flex-wrap">
+            <h3 class="text-sm font-bold text-slate-900">Calendário Rumo à Prova</h3>
+            <div class="flex items-center gap-3 text-[11px] text-slate-600">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block"></span> Hoje</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-100 border border-emerald-400 inline-block"></span> Estudo (Seg–Sáb)</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-100 border border-amber-400 inline-block"></span> Simulado (Dom)</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-purple-600 inline-block"></span> Edital (18/12)</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-red-600 inline-block"></span> Prova</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <label class="text-slate-600 font-medium">Data da Prova:</label>
+            <input type="date" id="exam-date-input" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white" onchange="updateExamDate(this.value)" />
+            <button onclick="toggleCalendarPanel()" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium">Fechar</button>
+          </div>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- ===================== ABA A: PLANEJAMENTO SEMANAL ===================== -->
+    <section id="tab-planejamento" class="tab-section space-y-4">
+      <!-- Week tabs + View toggle -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 overflow-x-auto pb-1" id="week-subtabs"></div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="addNewWeek()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition">+ Nova Semana</button>
+            <div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <button id="btn-view-days" onclick="setPlanView('days')" class="text-xs font-semibold px-3 py-1 rounded-md transition">Dias</button>
+              <button id="btn-view-kanban" onclick="setPlanView('kanban')" class="text-xs font-semibold px-3 py-1 rounded-md transition">Kanban</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 pt-2 border-t border-slate-100">
+          <input type="text" id="filter-search" placeholder="Buscar assunto ou subassunto..." oninput="renderPlan()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <select id="filter-subject" onchange="renderPlan()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white focus:outline-none"></select>
+          <select id="filter-importance" onchange="renderPlan()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white focus:outline-none">
+            <option value="">Todas as importâncias</option>
+            <option value="Alta">Alta</option>
+            <option value="Média">Média</option>
+            <option value="Baixa">Baixa</option>
+          </select>
+          <select id="filter-status" onchange="renderPlan()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white focus:outline-none">
+            <option value="">Todos os status</option>
+            <option value="Iniciado">Iniciado</option>
+            <option value="Revisar">Revisar</option>
+            <option value="Finalizado">Finalizado</option>
+          </select>
+          <button onclick="clearPlanFilters()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Limpar filtros</button>
+        </div>
+      </div>
+
+      <!-- Daily limit alerts -->
+      <div id="plan-alerts" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-3 text-xs flex items-start gap-2"></div>
+
+      <!-- Week Summary Bar -->
+      <div id="week-summary-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+      <!-- Plan Content (Days or Kanban) -->
+      <div id="plan-content"></div>
+    </section>
+
+    <!-- ===================== ABA B: CICLO DE ESTUDOS ===================== -->
+    <section id="tab-ciclo" class="tab-section hidden space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Ciclo Estratégico de Estudos</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Distribuição ponderada pelo peso/importância da disciplina, mantendo todas as matérias no ciclo semanal (Seg–Sáb).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="flex items-center gap-2 text-xs">
+              <label class="font-semibold text-slate-700">Disponibilidade diária:</label>
+              <input type="text" id="cycle-daily-hours" value="03:00h" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono bg-white text-center" onchange="updateDailyLimit(this.value)" />
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label class="font-semibold text-slate-700">Data da prova:</label>
+              <input type="date" id="cycle-exam-date" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white" onchange="updateExamDate(this.value)" />
+            </div>
+          </div>
+        </div>
+        <div id="cycle-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-4 overflow-x-auto">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Distribuição por Disciplina</h3>
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3 font-semibold">Disciplina</th>
+                <th class="py-2 px-2 font-semibold">Importância</th>
+                <th class="py-2 px-2 font-semibold">Semanal Rec.</th>
+                <th class="py-2 px-2 font-semibold">Diário Rec.</th>
+                <th class="py-2 px-2 font-semibold text-center">Tópicos</th>
+                <th class="py-2 px-2 font-semibold text-center">Concluído</th>
+                <th class="py-2 px-2 font-semibold text-center">Questões</th>
+                <th class="py-2 pl-2 font-semibold text-right">% Acerto</th>
+              </tr>
+            </thead>
+            <tbody id="cycle-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Tempo Semanal por Disciplina</h3>
+          <div class="flex-1 min-h-[280px] relative">
+            <canvas id="chart-cycle-dist"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ABA C: MATÉRIAS (EDITAL) ===================== -->
+    <section id="tab-materias" class="tab-section hidden space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Conteúdo Programático — ATRFB (Edital FGV)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Ordem preservada do edital. Nenhum assunto de baixa incidência foi excluído.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="mat-search" placeholder="Pesquisar no edital..." oninput="renderSubjectsTab()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white focus:outline-none" />
+            <select id="mat-filter-subj" onchange="renderSubjectsTab()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50"></select>
+            <select id="mat-filter-imp" onchange="renderSubjectsTab()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50">
+              <option value="">Todas importâncias</option>
+              <option value="Alta">Alta</option>
+              <option value="Média">Média</option>
+              <option value="Baixa">Baixa</option>
+            </select>
+            <button onclick="openTaskModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700">+ Novo Assunto</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="subjects-accordion" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ===================== ABA D: ESTATÍSTICAS E PROGRESSO ===================== -->
+    <section id="tab-estatisticas" class="tab-section hidden space-y-4">
+      <!-- KPI Cards -->
+      <div id="stats-kpis" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3"></div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Progresso por Disciplina (%)</h3>
+          <div class="h-64 relative"><canvas id="chart-progress-subj"></canvas></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Percentual de Acertos por Disciplina (%)</h3>
+          <div class="h-64 relative"><canvas id="chart-accuracy-subj"></canvas></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Horas Planejadas vs. Realizadas por Semana</h3>
+          <div class="h-64 relative"><canvas id="chart-hours-week"></canvas></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Evolução Semanal de Acertos (%)</h3>
+          <div class="h-64 relative"><canvas id="chart-accuracy-week"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Diagnostics -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-slate-900 mb-2">⚠️ Disciplinas com Maior Dificuldade (&lt; 70%)</h3>
+          <div id="diag-weak-subjects" class="text-xs text-slate-600 space-y-2"></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-slate-900 mb-2">🔁 Assuntos para Revisão Prioritária</h3>
+          <div id="diag-review-topics" class="text-xs text-slate-600 space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Kanban Overview -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Resumo Geral por Status (Kanban)</h3>
+        <div id="stats-kanban-summary" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ===================== ABA E: TEMPO DE ESTUDOS ===================== -->
+    <section id="tab-tempo" class="tab-section hidden space-y-4">
+      <!-- Form -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+        <h2 class="text-base font-bold text-slate-900 mb-3" id="log-form-title">Registrar Sessão de Estudo</h2>
+        <form id="study-log-form" onsubmit="saveStudyLog(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <input type="hidden" id="log-edit-id" value="" />
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Data *</label>
+            <input type="date" id="log-date" required class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Disciplina *</label>
+            <select id="log-subject" required class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Assunto *</label>
+            <input type="text" id="log-topic" required placeholder="Ex: Obrigação Tributária" class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Subassunto</label>
+            <input type="text" id="log-subtopic" placeholder="Ex: Sujeito ativo e passivo" class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tempo Planejado (00:00h) *</label>
+            <input type="text" id="log-planned" required value="01:00h" placeholder="01:00h" class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-mono bg-slate-50 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tempo Realizado (00:00h) *</label>
+            <input type="text" id="log-actual" required value="01:00h" placeholder="01:30h" class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-mono bg-slate-50 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Questões Respondidas</label>
+            <input type="number" id="log-questions" min="0" value="0" oninput="previewLogAccuracy()" class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Erros</label>
+            <input type="number" id="log-errors" min="0" value="0" oninput="previewLogAccuracy()" class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Observações</label>
+            <input type="text" id="log-notes" placeholder="Dificuldades, artigos para reler, pegadinhas FGV..." class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white" />
+          </div>
+          <div class="flex items-end gap-2">
+            <div class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 font-semibold shrink-0" id="log-acc-preview">Acerto: —</div>
+            <button type="submit" class="flex-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">Salvar</button>
+            <button type="button" onclick="resetLogForm()" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">Limpar</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Summary by Subject -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Tempo Total Estudado por Disciplina</h3>
+        <div id="log-subject-summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+      </div>
+
+      <!-- Filters + Table -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900">Histórico de Estudos</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="date" id="log-filter-date" onchange="renderStudyLogs()" class="border border-slate-200 rounded-lg px-2 py-1 text-xs bg-slate-50" />
+            <select id="log-filter-subject" onchange="renderStudyLogs()" class="border border-slate-200 rounded-lg px-2 py-1 text-xs bg-slate-50"></select>
+            <input type="text" id="log-filter-topic" placeholder="Filtrar assunto..." oninput="renderStudyLogs()" class="border border-slate-200 rounded-lg px-2 py-1 text-xs bg-slate-50" />
+            <select id="log-filter-acc" onchange="renderStudyLogs()" class="border border-slate-200 rounded-lg px-2 py-1 text-xs bg-slate-50">
+              <option value="">Qualquer % acerto</option>
+              <option value="low">Abaixo de 70%</option>
+              <option value="mid">70% a 80%</option>
+              <option value="high">Acima de 80%</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-2 font-semibold">Data</th>
+                <th class="py-2 px-2 font-semibold">Disciplina</th>
+                <th class="py-2 px-2 font-semibold">Assunto / Subassunto</th>
+                <th class="py-2 px-2 font-semibold">Plan.</th>
+                <th class="py-2 px-2 font-semibold">Real.</th>
+                <th class="py-2 px-2 font-semibold text-center">Q / E / C</th>
+                <th class="py-2 px-2 font-semibold text-center">% Acerto</th>
+                <th class="py-2 px-2 font-semibold">Observações</th>
+                <th class="py-2 pl-2 font-semibold text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="study-logs-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== MODAL: TAREFA / TÓPICO ===================== -->
+  <div id="task-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+        <h3 class="text-base font-bold text-slate-900" id="task-modal-title">Novo Tópico</h3>
+        <button onclick="closeTaskModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+      <form id="task-form" onsubmit="saveTaskForm(event)" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <input type="hidden" id="tm-id" />
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Disciplina *</label>
+          <select id="tm-subject" required class="w-full border border-slate-300 rounded-lg px-3 py-1.5 bg-white"></select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Importância *</label>
+          <select id="tm-importance" required class="w-full border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
+            <option value="Alta">Alta</option>
+            <option value="Média">Média</option>
+            <option value="Baixa">Baixa</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-700 mb-1">Assunto *</label>
+          <input type="text" id="tm-topic" required class="w-full border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-700 mb-1">Subassunto</label>
+          <input type="text" id="tm-subtopic" class="w-full border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Semana *</label>
+          <select id="tm-week" required class="w-full border border-slate-300 rounded-lg px-3 py-1.5 bg-white"></select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Dia da Semana *</label>
+          <select id="tm-day" required class="w-full border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
+            <option>Segunda</option><option>Terça</option><option>Quarta</option>
+            <option>Quinta</option><option>Sexta</option><option>Sábado</option><option>Domingo</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Data Planejada</label>
+          <input type="date" id="tm-date" class="w-full border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Tempo Estimado (00:00h)</label>
+          <input type="text" id="tm-time" value="01:00h" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 font-mono" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Método de Estudo</label>
+          <select id="tm-method" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
+            <option>Aula</option><option>Leitura</option><option>Questões</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Status Kanban</label>
+          <select id="tm-status" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
+            <option>Iniciado</option><option>Revisar</option><option>Finalizado</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Questões Respondidas</label>
+          <input type="number" id="tm-questions" min="0" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Erros</label>
+          <input type="number" id="tm-errors" min="0" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Incidência FGV</label>
+          <select id="tm-fgv" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
+            <option value="Alta">Alta</option><option value="Média">Média</option><option value="Baixa">Baixa</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Histórico RFB</label>
+          <select id="tm-rfb" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
+            <option value="Alta">Alta</option><option value="Média">Média</option><option value="Baixa">Baixa</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-700 mb-1">Observações</label>
+          <textarea id="tm-notes" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-1.5"></textarea>
+        </div>
+        <div class="sm:col-span-2 flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">Salvar Tópico</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: DISCIPLINA ===================== -->
+  <div id="subject-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+        <h3 class="text-base font-bold text-slate-900">Nova Disciplina</h3>
+        <button onclick="closeSubjectModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="saveSubjectForm(event)" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Nome da Disciplina *</label>
+          <input type="text" id="sm-name" required placeholder="Ex: Legislação Aduaneira Específica" class="w-full border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Cor</label>
+            <input type="color" id="sm-color" value="#6366f1" class="w-full h-9 border border-slate-300 rounded-lg p-0.5 cursor-pointer" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Importância</label>
+            <select id="sm-importance" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
+              <option value="Alta">Alta</option><option value="Média">Média</option><option value="Baixa">Baixa</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeSubjectModal()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">Adicionar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       CONSTANTS & DEFAULT SEED DATA (ATRFB - RECEITA FEDERAL / FGV)
+       ===================================================================== */
+    const STORAGE_KEY = 'rfb_2027_atrfb_platform_v1';
+    const DAYS_ORDER = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+
+    const DEFAULT_SUBJECTS = [
+      { id: 'port', name: 'Língua Portuguesa', color: '#3b82f6', importance: 'Alta', weight: 3 },
+      { id: 'ing', name: 'Língua Inglesa', color: '#06b6d4', importance: 'Baixa', weight: 1 },
+      { id: 'rlm', name: 'Raciocínio Lógico-Matemático', color: '#8b5cf6', importance: 'Média', weight: 2 },
+      { id: 'est', name: 'Estatística', color: '#a855f7', importance: 'Média', weight: 2 },
+      { id: 'eco', name: 'Economia e Finanças Públicas', color: '#10b981', importance: 'Média', weight: 2 },
+      { id: 'adm', name: 'Administração Geral e Pública', color: '#f59e0b', importance: 'Média', weight: 2 },
+      { id: 'dadm', name: 'Direito Administrativo', color: '#ef4444', importance: 'Alta', weight: 3 },
+      { id: 'dcon', name: 'Direito Constitucional', color: '#dc2626', importance: 'Alta', weight: 3 },
+      { id: 'dtrib', name: 'Direito Tributário', color: '#14b8a6', importance: 'Alta', weight: 4 },
+      { id: 'ltrib', name: 'Legislação Tributária e Aduaneira', color: '#0284c7', importance: 'Alta', weight: 4 },
+      { id: 'cont', name: 'Contabilidade Geral e Pública', color: '#0ea5e9', importance: 'Alta', weight: 3 },
+      { id: 'fdados', name: 'Fluência em Dados', color: '#6366f1', importance: 'Média', weight: 2 }
+    ];
+
+    function buildDefaultTasks() {
+      const seed = [
+        // Semana 01
+        ['port', 'Interpretação de Textos', 'Tipologia textual e inferência (estilo FGV)', 'Alta', 'Alta', 'Alta', 1, 'Segunda', '01:00h', 'Questões'],
+        ['dtrib', 'Sistema Tributário Nacional', 'Conceito de tributo e espécies tributárias', 'Alta', 'Alta', 'Alta', 1, 'Segunda', '01:00h', 'Aula'],
+        ['dcon', 'Direitos e Garantias Fundamentais', 'Art. 5º e remédios constitucionais', 'Alta', 'Alta', 'Alta', 1, 'Segunda', '01:00h', 'Leitura'],
+        ['cont', 'Estrutura Conceitual', 'Princípios, patrimônio e equação fundamental', 'Alta', 'Alta', 'Alta', 1, 'Terça', '01:00h', 'Aula'],
+        ['dadm', 'Princípios e Organização', 'Administração direta e indireta', 'Alta', 'Alta', 'Alta', 1, 'Terça', '01:00h', 'Leitura'],
+        ['rlm', 'Lógica Proposicional', 'Tabela-verdade, equivalências e negações', 'Média', 'Alta', 'Média', 1, 'Terça', '01:00h', 'Questões'],
+        ['ltrib', 'Imposto sobre a Renda (IR)', 'IRPF e IRPJ — incidência e fato gerador', 'Alta', 'Alta', 'Alta', 1, 'Quarta', '01:00h', 'Aula'],
+        ['port', 'Coesão e Coerência', 'Conectivos e reescrita de frases', 'Alta', 'Alta', 'Alta', 1, 'Quarta', '01:00h', 'Questões'],
+        ['adm', 'Processo Administrativo', 'Planejamento, organização, direção e controle', 'Média', 'Média', 'Média', 1, 'Quarta', '01:00h', 'Leitura'],
+        ['dtrib', 'Competência Tributária', 'Limitações constitucionais ao poder de tributar', 'Alta', 'Alta', 'Alta', 1, 'Quinta', '01:00h', 'Aula'],
+        ['fdados', 'Bancos de Dados e SQL', 'Consultas SELECT, JOIN, GROUP BY', 'Média', 'Alta', 'Alta', 1, 'Quinta', '01:00h', 'Questões'],
+        ['eco', 'Microeconomia Básica', 'Oferta, demanda e elasticidade', 'Média', 'Média', 'Média', 1, 'Quinta', '01:00h', 'Aula'],
+        ['ltrib', 'Legislação Aduaneira', 'Território aduaneiro e jurisdição', 'Alta', 'Alta', 'Alta', 1, 'Sexta', '01:00h', 'Leitura'],
+        ['cont', 'Lançamentos Contábeis', 'Débito, crédito e partidas dobradas', 'Alta', 'Alta', 'Alta', 1, 'Sexta', '01:00h', 'Questões'],
+        ['est', 'Estatística Descritiva', 'Média, mediana, moda e desvio padrão', 'Média', 'Média', 'Média', 1, 'Sexta', '01:00h', 'Questões'],
+        ['ing', 'Compreensão de Textos', 'Vocabulário técnico e inferência em inglês', 'Baixa', 'Média', 'Baixa', 1, 'Sábado', '01:00h', 'Questões'],
+        ['dtrib', 'Obrigação Tributária', 'Sujeito ativo e sujeito passivo', 'Alta', 'Alta', 'Alta', 1, 'Sábado', '01:00h', 'Questões'],
+        ['dcon', 'Organização do Estado', 'Repartição de competências', 'Alta', 'Alta', 'Alta', 1, 'Sábado', '01:00h', 'Questões'],
+        ['port', 'Simulado & Revisão Semanal 01', 'Revisão de erros da semana + bateria FGV', 'Alta', 'Alta', 'Alta', 1, 'Domingo', '02:30h', 'Questões'],
+
+        // Semana 02
+        ['dtrib', 'Crédito Tributário', 'Constituição e modalidades de lançamento', 'Alta', 'Alta', 'Alta', 2, 'Segunda', '01:00h', 'Aula'],
+        ['port', 'Sintaxe', 'Regência verbal/nominal e crase', 'Alta', 'Alta', 'Alta', 2, 'Segunda', '01:00h', 'Questões'],
+        ['dadm', 'Atos Administrativos', 'Requisitos, atributos, revogação e anulação', 'Alta', 'Alta', 'Alta', 2, 'Segunda', '01:00h', 'Leitura'],
+        ['cont', 'Balanço Patrimonial', 'Ativo, passivo e patrimônio líquido', 'Alta', 'Alta', 'Alta', 2, 'Terça', '01:00h', 'Aula'],
+        ['ltrib', 'IPI e PIS/COFINS', 'Fato gerador, alíquotas e não cumulatividade', 'Alta', 'Alta', 'Alta', 2, 'Terça', '01:00h', 'Leitura'],
+        ['rlm', 'Análise Combinatória', 'Arranjo, permutação e combinação', 'Média', 'Média', 'Média', 2, 'Terça', '01:00h', 'Questões'],
+        ['dcon', 'Administração Pública', 'Art. 37 a 41 da CF/88', 'Alta', 'Alta', 'Alta', 2, 'Quarta', '01:00h', 'Leitura'],
+        ['fdados', 'Análise de Dados e Python', 'Estruturas, ETL e visualização', 'Média', 'Alta', 'Média', 2, 'Quarta', '01:00h', 'Aula'],
+        ['adm', 'Gestão de Pessoas e Qualidade', 'Motivação, liderança e ferramentas da qualidade', 'Média', 'Média', 'Média', 2, 'Quarta', '01:00h', 'Leitura'],
+        ['dtrib', 'Suspensão, Extinção e Exclusão', 'Causas no CTN (arts. 151, 156, 175)', 'Alta', 'Alta', 'Alta', 2, 'Quinta', '01:00h', 'Questões'],
+        ['eco', 'Finanças Públicas', 'Orçamento público e política fiscal', 'Média', 'Média', 'Média', 2, 'Quinta', '01:00h', 'Leitura'],
+        ['est', 'Probabilidade', 'Probabilidade condicional e Bayes', 'Média', 'Média', 'Média', 2, 'Quinta', '01:00h', 'Questões'],
+        ['ltrib', 'Despacho Aduaneiro', 'Regimes aduaneiros especiais', 'Alta', 'Alta', 'Alta', 2, 'Sexta', '01:00h', 'Aula'],
+        ['cont', 'DRE', 'Apuração do resultado do exercício', 'Alta', 'Alta', 'Alta', 2, 'Sexta', '01:00h', 'Questões'],
+        ['port', 'Concordância', 'Concordância verbal e nominal', 'Alta', 'Alta', 'Alta', 2, 'Sexta', '01:00h', 'Questões'],
+        ['ing', 'Estratégias de Leitura', 'Skimming, scanning e cognatos', 'Baixa', 'Baixa', 'Baixa', 2, 'Sábado', '01:00h', 'Questões'],
+        ['dadm', 'Licitações e Contratos', 'Lei nº 14.133/2021', 'Alta', 'Alta', 'Alta', 2, 'Sábado', '01:30h', 'Questões'],
+        ['dtrib', 'Simulado & Revisão Semanal 02', 'Simulado parcial + análise de erros', 'Alta', 'Alta', 'Alta', 2, 'Domingo', '02:30h', 'Questões'],
+
+        // Semana 03
+        ['dtrib', 'Garantias e Privilégios', 'Responsabilidade tributária (arts. 128–138 CTN)', 'Alta', 'Alta', 'Alta', 3, 'Segunda', '01:00h', 'Aula'],
+        ['dcon', 'Poder Legislativo e Executivo', 'Processo legislativo e atribuições', 'Alta', 'Alta', 'Alta', 3, 'Segunda', '01:00h', 'Leitura'],
+        ['port', 'Pontuação e Semântica', 'Uso da vírgula e efeitos de sentido', 'Alta', 'Alta', 'Alta', 3, 'Segunda', '01:00h', 'Questões'],
+        ['ltrib', 'Simples Nacional', 'LC 123/2006 — conceitos e fiscalização', 'Alta', 'Média', 'Alta', 3, 'Terça', '01:00h', 'Leitura'],
+        ['cont', 'DFC e DMPL', 'Fluxo de caixa direto e indireto', 'Média', 'Média', 'Média', 3, 'Terça', '01:00h', 'Aula'],
+        ['dadm', 'Agentes e Poderes', 'Poder de polícia, hierárquico e disciplinar', 'Alta', 'Alta', 'Alta', 3, 'Terça', '01:00h', 'Questões'],
+        ['adm', 'Administração Pública no Brasil', 'Reformas administrativas e governança', 'Média', 'Média', 'Média', 3, 'Quarta', '01:00h', 'Leitura'],
+        ['rlm', 'Matemática Financeira', 'Juros simples e compostos', 'Média', 'Média', 'Média', 3, 'Quarta', '01:00h', 'Questões'],
+        ['fdados', 'Governança e Segurança', 'LGPD, qualidade de dados e arquitetura', 'Média', 'Média', 'Média', 3, 'Quarta', '01:00h', 'Leitura'],
+        ['eco', 'Macroeconomia', 'PIB, inflação, política monetária', 'Média', 'Média', 'Média', 3, 'Quinta', '01:00h', 'Aula'],
+        ['est', 'Distribuições e Inferência', 'Normal, binomial e intervalos de confiança', 'Média', 'Média', 'Média', 3, 'Quinta', '01:00h', 'Questões'],
+        ['ltrib', 'Infrações e Penalidades Aduaneiras', 'Pena de perdimento e multas', 'Alta', 'Alta', 'Alta', 3, 'Quinta', '01:00h', 'Leitura'],
+        ['dtrib', 'Administração Tributária', 'Fiscalização, dívida ativa e certidões', 'Alta', 'Alta', 'Alta', 3, 'Sexta', '01:00h', 'Questões'],
+        ['cont', 'Contabilidade Pública', 'MCASP — receitas e despesas públicas', 'Alta', 'Média', 'Média', 3, 'Sexta', '01:00h', 'Aula'],
+        ['dcon', 'Controle de Constitucionalidade', 'ADI, ADC, ADPF e controle difuso', 'Alta', 'Alta', 'Alta', 3, 'Sexta', '01:00h', 'Leitura'],
+        ['dadm', 'Responsabilidade Civil e Improbidade', 'Lei de Improbidade Administrativa', 'Alta', 'Alta', 'Alta', 3, 'Sábado', '01:30h', 'Questões'],
+        ['port', 'Bateria Completa FGV', 'Resolução comentada de prova anterior', 'Alta', 'Alta', 'Alta', 3, 'Sábado', '01:00h', 'Questões'],
+        ['ltrib', 'Simulado & Revisão Semanal 03', 'Simulado geral + revisão espaçada', 'Alta', 'Alta', 'Alta', 3, 'Domingo', '02:30h', 'Questões']
+      ];
+
+      return seed.map((s, idx) => ({
+        id: 't_' + (idx + 1),
+        subjectId: s[0],
+        topic: s[1],
+        subtopic: s[2],
+        importance: s[3],
+        fgvIncidence: s[4],
+        rfbHistory: s[5],
+        week: s[6],
+        day: s[7],
+        plannedDate: '',
+        estimatedTime: s[8],
+        actualTime: '00:00h',
+        method: s[9],
+        status: 'Iniciado',
+        questions: 0,
+        errors: 0,
+        notes: '',
+        initialStudyDate: '',
+        lastReviewDate: '',
+        nextReviewDate: '',
+        reviewsCount: 0,
+        completedAt: ''
+      }));
+    }
+
+    function createDefaultState() {
+      return {
+        examDate: '2027-03-21',
+        publishDate: '2026-12-18',
+        dailyLimitMinutes: 180, // 03:00h
+        totalWeeks: 14,
+        activeWeek: 1,
+        planView: 'days',
+        subjects: DEFAULT_SUBJECTS,
+        tasks: buildDefaultTasks(),
+        studyLogs: []
+      };
+    }
+
+    /* =====================================================================
+       STATE & PERSISTENCE
+       ===================================================================== */
+    let state = loadState();
+    let charts = {};
+    let cloudSyncFn = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.subjects) && Array.isArray(parsed.tasks)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Falha ao carregar localStorage:', e);
+      }
+      return createDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Erro ao salvar:', e);
+      }
+      if (typeof cloudSyncFn === 'function') {
+        cloudSyncFn(state);
+      }
+    }
+
+    window.applyRemoteState = function(remoteState) {
+      if (remoteState && Array.isArray(remoteState.subjects) && Array.isArray(remoteState.tasks)) {
+        state = remoteState;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        renderCountdown();
+        populateSubjectDropdowns();
+        const activeTabBtn = document.querySelector('.nav-tab.bg-slate-900');
+        const activeTab = activeTabBtn ? activeTabBtn.dataset.tab : 'planejamento';
+        if (activeTab === 'planejamento') renderPlan();
+        if (activeTab === 'ciclo') renderCycle();
+        if (activeTab === 'materias') renderSubjectsTab();
+        if (activeTab === 'estatisticas') renderStats();
+        if (activeTab === 'tempo') renderStudyLogs();
+      }
+    };
+
+    /* =====================================================================
+       HELPERS: TIME, ACCURACY, TAGS
+       ===================================================================== */
+    function parseTimeToMinutes(str) {
+      if (!str) return 0;
+      const clean = String(str).replace(/h/gi, '').trim();
+      const m = clean.match(/^(\d{1,3}):(\d{1,2})$/);
+      if (m) return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+      const num = parseFloat(clean.replace(',', '.'));
+      if (!isNaN(num)) return Math.round(num * 60);
+      return 0;
+    }
+
+    function formatMinutesToTime(mins) {
+      const safe = Math.max(0, Math.round(mins || 0));
+      const h = Math.floor(safe / 60);
+      const m = safe % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}h`;
+    }
+
+    function getAccuracyInfo(questions, errors) {
+      const q = Number(questions) || 0;
+      const e = Number(errors) || 0;
+      if (q <= 0) return { pct: null, label: '—', colorClass: 'text-slate-400', hex: '#94a3b8' };
+      const correct = Math.max(0, q - e);
+      const pct = (correct / q) * 100;
+      let colorClass = 'text-red-600';
+      let hex = '#ef4444';
+      if (pct > 80) { colorClass = 'text-emerald-600'; hex = '#10b981'; }
+      else if (pct >= 70) { colorClass = 'text-amber-600'; hex = '#f59e0b'; }
+      return { pct, correct, label: `${pct.toFixed(1)}%`, colorClass, hex };
+    }
+
+    function importanceBadge(imp) {
+      if (imp === 'Alta') return 'bg-red-50 text-red-700 border border-red-200';
+      if (imp === 'Média') return 'bg-amber-50 text-amber-700 border border-amber-200';
+      return 'bg-slate-100 text-slate-600 border border-slate-200';
+    }
+
+    function statusBadge(status) {
+      if (status === 'Finalizado') return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+      if (status === 'Revisar') return 'bg-amber-50 text-amber-700 border border-amber-200';
+      return 'bg-blue-50 text-blue-700 border border-blue-200';
+    }
+
+    function getSubject(id) {
+      return state.subjects.find(s => s.id === id) || { id, name: 'Outra', color: '#64748b', importance: 'Baixa', weight: 1 };
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.createElement('div');
+      const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : type === 'warn' ? 'bg-amber-600' : 'bg-slate-900';
+      el.className = `${bg} text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto transition-all`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function computeNextReview(accPct) {
+      const d = new Date();
+      let days = 7;
+      if (accPct === null) days = 3;
+      else if (accPct < 70) days = 2;
+      else if (accPct <= 80) days = 7;
+      else days = 21;
+      d.setDate(d.getDate() + days);
+      return { date: d.toISOString().split('T')[0], days };
+    }
+
+    /* =====================================================================
+       HEADER, COUNTDOWN & CALENDAR
+       ===================================================================== */
+    function renderCountdown() {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const exam = new Date(state.examDate + 'T00:00:00');
+      const diffMs = exam - now;
+      const days = Math.max(0, Math.ceil(diffMs / 86400000));
+      const weeks = (days / 7).toFixed(1);
+      const months = (days / 30.4).toFixed(1);
+
+      document.getElementById('cd-days').textContent = days;
+      document.getElementById('cd-weeks').textContent = weeks;
+      document.getElementById('cd-months').textContent = months;
+
+      const [y, m, d] = state.examDate.split('-');
+      document.getElementById('header-exam-date-text').textContent = `${d}/${m}/${y}`;
+      document.getElementById('exam-date-input').value = state.examDate;
+      document.getElementById('cycle-exam-date').value = state.examDate;
+    }
+
+    function toggleCalendarPanel() {
+      const p = document.getElementById('calendar-panel');
+      p.classList.toggle('hidden');
+      if (!p.classList.contains('hidden')) renderCalendar();
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      const todayStr = new Date().toISOString().split('T')[0];
+      const monthsToRender = [
+        { year: 2026, month: 11, name: 'Dezembro 2026' },
+        { year: 2027, month: 0, name: 'Janeiro 2027' },
+        { year: 2027, month: 1, name: 'Fevereiro 2027' },
+        { year: 2027, month: 2, name: 'Março 2027' }
+      ];
+      grid.innerHTML = monthsToRender.map(mo => {
+        const firstDay = new Date(mo.year, mo.month, 1).getDay();
+        const totalDays = new Date(mo.year, mo.month + 1, 0).getDate();
+        let cells = '';
+        for (let i = 0; i < firstDay; i++) cells += `<div></div>`;
+        for (let d = 1; d <= totalDays; d++) {
+          const dateStr = `${mo.year}-${String(mo.month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const dow = new Date(mo.year, mo.month, d).getDay();
+          let cls = 'bg-emerald-50 text-emerald-900 border-emerald-200';
+          if (dow === 0) cls = 'bg-amber-50 text-amber-800 border-amber-300 font-semibold';
+          if (dateStr === state.publishDate) cls = 'bg-purple-600 text-white border-purple-700 font-bold';
+          if (dateStr === state.examDate) cls = 'bg-red-600 text-white border-red-700 font-bold';
+          if (dateStr === todayStr) cls = 'bg-blue-600 text-white border-blue-700 font-bold ring-2 ring-blue-300';
+          cells += `<div title="${dateStr}" class="cal-day flex items-center justify-center rounded-md border text-[11px] ${cls}">${d}</div>`;
+        }
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <div class="text-xs font-bold text-slate-900 mb-2 text-center">${mo.name}</div>
+            <div class="grid grid-cols-7 gap-1 text-[10px] text-slate-400 font-semibold text-center mb-1">
+              <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1">${cells}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function updateExamDate(val) {
+      if (!val) return;
+      state.examDate = val;
+      saveState();
+      renderCountdown();
+      renderCalendar();
+      renderCycle();
+      showToast('Data da prova atualizada.', 'success');
+    }
+
+    function updateDailyLimit(val) {
+      const mins = parseTimeToMinutes(val);
+      if (mins < 30 || mins > 720) {
+        showToast('Informe um tempo entre 00:30h e 12:00h.', 'error');
+        return;
+      }
+      state.dailyLimitMinutes = mins;
+      document.getElementById('cycle-daily-hours').value = formatMinutesToTime(mins);
+      saveState();
+      renderPlan();
+      renderCycle();
+      showToast('Disponibilidade diária atualizada.', 'success');
+    }
+
+    /* =====================================================================
+       NAVIGATION
+       ===================================================================== */
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-slate-900 text-white';
+        } else {
+          btn.className = 'nav-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-slate-100';
+        }
+      });
+
+      if (tabId === 'planejamento') renderPlan();
+      if (tabId === 'ciclo') renderCycle();
+      if (tabId === 'materias') renderSubjectsTab();
+      if (tabId === 'estatisticas') renderStats();
+      if (tabId === 'tempo') renderStudyLogs();
+    }
+
+    function populateSubjectDropdowns() {
+      const opts = state.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      const withAll = `<option value="">Todas as disciplinas</option>` + opts;
+      ['filter-subject', 'mat-filter-subj', 'log-filter-subject'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value;
+          el.innerHTML = withAll;
+          el.value = prev;
+        }
+      });
+      ['tm-subject', 'log-subject'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value;
+          el.innerHTML = opts;
+          if (prev) el.value = prev;
+        }
+      });
+    }
+
+    /* =====================================================================
+       ABA A — PLANEJAMENTO SEMANAL
+       ===================================================================== */
+    function renderWeekSubtabs() {
+      const container = document.getElementById('week-subtabs');
+      let html = '';
+      for (let w = 1; w <= state.totalWeeks; w++) {
+        const active = w === state.activeWeek;
+        const count = state.tasks.filter(t => t.week === w).length;
+        html += `<button onclick="setActiveWeek(${w})" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
+          active ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+        }">Semana ${String(w).padStart(2, '0')} <span class="${active ? 'text-blue-100' : 'text-slate-400'} font-normal ml-0.5">(${count})</span></button>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function setActiveWeek(w) {
+      state.activeWeek = w;
+      saveState();
+      renderPlan();
+    }
+
+    function addNewWeek() {
+      state.totalWeeks += 1;
+      state.activeWeek = state.totalWeeks;
+      saveState();
+      renderPlan();
+      showToast(`Semana ${String(state.totalWeeks).padStart(2, '0')} adicionada.`, 'success');
+    }
+
+    function setPlanView(view) {
+      state.planView = view;
+      saveState();
+      renderPlan();
+    }
+
+    function clearPlanFilters() {
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-subject').value = '';
+      document.getElementById('filter-importance').value = '';
+      document.getElementById('filter-status').value = '';
+      renderPlan();
+    }
+
+    function getFilteredWeekTasks() {
+      const search = document.getElementById('filter-search').value.trim().toLowerCase();
+      const subj = document.getElementById('filter-subject').value;
+      const imp = document.getElementById('filter-importance').value;
+      const st = document.getElementById('filter-status').value;
+
+      return state.tasks.filter(t => {
+        if (t.week !== state.activeWeek) return false;
+        if (subj && t.subjectId !== subj) return false;
+        if (imp && t.importance !== imp) return false;
+        if (st && t.status !== st) return false;
+        if (search && !(`${t.topic} ${t.subtopic} ${t.notes}`.toLowerCase().includes(search))) return false;
+        return true;
+      });
+    }
+
+    function renderPlan() {
+      populateSubjectDropdowns();
+      renderWeekSubtabs();
+
+      // View toggle style
+      document.getElementById('btn-view-days').className = state.planView === 'days'
+        ? 'text-xs font-semibold px-3 py-1 rounded-md transition bg-white text-slate-900 shadow-xs'
+        : 'text-xs font-semibold px-3 py-1 rounded-md transition text-slate-500 hover:text-slate-900';
+      document.getElementById('btn-view-kanban').className = state.planView === 'kanban'
+        ? 'text-xs font-semibold px-3 py-1 rounded-md transition bg-white text-slate-900 shadow-xs'
+        : 'text-xs font-semibold px-3 py-1 rounded-md transition text-slate-500 hover:text-slate-900';
+
+      const weekAll = state.tasks.filter(t => t.week === state.activeWeek);
+      const tasks = getFilteredWeekTasks();
+
+      // Alerts for > dailyLimitMinutes or > 3 subjects on weekdays
+      const alerts = [];
+      DAYS_ORDER.forEach(day => {
+        const dayTasks = weekAll.filter(t => t.day === day);
+        const totalMins = dayTasks.reduce((acc, t) => acc + parseTimeToMinutes(t.estimatedTime), 0);
+        const uniqueSubjs = new Set(dayTasks.map(t => t.subjectId)).size;
+        if (totalMins > state.dailyLimitMinutes) {
+          alerts.push(`<strong>${day}:</strong> ${formatMinutesToTime(totalMins)} planejadas (acima do limite de ${formatMinutesToTime(state.dailyLimitMinutes)}).`);
+        }
+        if (day !== 'Domingo' && uniqueSubjs > 3) {
+          alerts.push(`<strong>${day}:</strong> ${uniqueSubjs} disciplinas no mesmo dia (recomendado até 3).`);
+        }
+      });
+      const alertBox = document.getElementById('plan-alerts');
+      if (alerts.length) {
+        alertBox.classList.remove('hidden');
+        alertBox.innerHTML = `<span class="text-base leading-none">⚠️</span><div>${alerts.join('<br/>')}</div>`;
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      // Week Summary Bar
+      const doneCount = weekAll.filter(t => t.status === 'Finalizado').length;
+      const revCount = weekAll.filter(t => t.status === 'Revisar').length;
+      const planMins = weekAll.reduce((acc, t) => acc + parseTimeToMinutes(t.estimatedTime), 0);
+      const pct = weekAll.length ? Math.round((doneCount / weekAll.length) * 100) : 0;
+      document.getElementById('week-summary-bar').innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-xl p-3">
+          <div class="text-[11px] text-slate-500 font-medium">Tópicos na Semana ${String(state.activeWeek).padStart(2, '0')}</div>
+          <div class="font-display font-bold text-lg text-slate-900">${doneCount} <span class="text-xs font-normal text-slate-400">/ ${weekAll.length} finalizados</span></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3">
+          <div class="text-[11px] text-slate-500 font-medium">Progresso da Semana</div>
+          <div class="flex items-center gap-2 mt-1">
+            <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div>
+            <span class="font-display font-bold text-sm text-emerald-700">${pct}%</span>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3">
+          <div class="text-[11px] text-slate-500 font-medium">Para Revisar</div>
+          <div class="font-display font-bold text-lg text-amber-600">${revCount}</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3">
+          <div class="text-[11px] text-slate-500 font-medium">Carga Planejada</div>
+          <div class="font-display font-bold text-lg text-slate-900 font-mono">${formatMinutesToTime(planMins)}</div>
+        </div>
+      `;
+
+      const container = document.getElementById('plan-content');
+      if (state.planView === 'days') {
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">${
+          DAYS_ORDER.map(day => {
+            const list = tasks.filter(t => t.day === day);
+            const mins = list.reduce((a, b) => a + parseTimeToMinutes(b.estimatedTime), 0);
+            const isSun = day === 'Domingo';
+            return `
+              <div class="bg-slate-100/80 border ${isSun ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'} rounded-2xl p-2.5 flex flex-col gap-2 min-h-[180px]">
+                <div class="flex items-center justify-between px-1">
+                  <span class="text-xs font-bold ${isSun ? 'text-amber-900' : 'text-slate-800'}">${day}</span>
+                  <span class="text-[10px] font-mono font-semibold text-slate-500">${formatMinutesToTime(mins)}</span>
+                </div>
+                <div class="flex flex-col gap-2">
+                  ${list.length ? list.map(renderTaskCard).join('') : `<div class="text-[11px] text-slate-400 text-center py-6 border border-dashed border-slate-200 rounded-xl">Sem tópicos</div>`}
+                </div>
+              </div>`;
+          }).join('')
+        }</div>`;
+      } else {
+        const cols = [
+          { key: 'Iniciado', title: 'Iniciado', accent: 'border-blue-400 bg-blue-50/40', dot: 'bg-blue-500' },
+          { key: 'Revisar', title: 'Revisar', accent: 'border-amber-400 bg-amber-50/40', dot: 'bg-amber-500' },
+          { key: 'Finalizado', title: 'Finalizado', accent: 'border-emerald-400 bg-emerald-50/40', dot: 'bg-emerald-500' }
+        ];
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-3 gap-4">${
+          cols.map(c => {
+            const list = tasks.filter(t => t.status === c.key);
+            return `
+              <div class="kanban-col border-t-4 ${c.accent} border-x border-b border-slate-200 rounded-2xl p-3 min-h-[320px] flex flex-col gap-2.5 transition"
+                   ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDropTask(event, '${c.key}')">
+                <div class="flex items-center justify-between px-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full ${c.dot}"></span>
+                    <span class="text-sm font-bold text-slate-900">${c.title}</span>
+                  </div>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${list.length}</span>
+                </div>
+                <div class="flex flex-col gap-2.5 flex-1">
+                  ${list.length ? list.map(t => renderTaskCard(t, true)).join('') : `<div class="text-xs text-slate-400 text-center py-10 border border-dashed border-slate-300 rounded-xl">Arraste tarefas para cá</div>`}
+                </div>
+              </div>`;
+          }).join('')
+        }</div>`;
+      }
+    }
+
+    function renderTaskCard(t, draggable = false) {
+      const s = getSubject(t.subjectId);
+      const acc = getAccuracyInfo(t.questions, t.errors);
+      return `
+        <div class="task-card bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs hover:shadow-sm transition flex flex-col gap-1.5"
+             ${draggable ? `draggable="true" ondragstart="onDragStart(event, '${t.id}')" ondragend="onDragEnd(event)"` : ''}>
+          <div class="flex items-center justify-between gap-1 flex-wrap">
+            <span class="badge-tag text-[10px] font-semibold px-2 py-0.5 rounded-md text-white truncate max-w-[140px]" style="background-color:${s.color}" title="${s.name}">${s.name}</span>
+            <span class="badge-tag text-[9px] font-bold px-1.5 py-0.5 rounded ${importanceBadge(t.importance)}">${t.importance}</span>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-slate-900 leading-snug">${t.topic}</div>
+            ${t.subtopic ? `<div class="text-[11px] text-slate-500 leading-tight mt-0.5">${t.subtopic}</div>` : ''}
+          </div>
+          <div class="flex items-center justify-between gap-1.5 pt-1">
+            <select onchange="quickUpdateMethod('${t.id}', this.value)" class="text-[10px] font-medium border border-slate-200 rounded px-1.5 py-0.5 bg-slate-50">
+              <option ${t.method === 'Aula' ? 'selected' : ''}>Aula</option>
+              <option ${t.method === 'Leitura' ? 'selected' : ''}>Leitura</option>
+              <option ${t.method === 'Questões' ? 'selected' : ''}>Questões</option>
+            </select>
+            <span class="text-[10px] font-mono text-slate-600 font-semibold">${t.estimatedTime}</span>
+          </div>
+          <div class="flex items-center justify-between text-[10px] pt-1 border-t border-slate-100">
+            <span class="badge-tag px-1.5 py-0.5 rounded ${statusBadge(t.status)} font-semibold cursor-pointer" onclick="cycleTaskStatus('${t.id}')" title="Clique para alternar status">${t.status}</span>
+            <span class="font-semibold ${acc.colorClass}" title="Questões: ${t.questions} | Erros: ${t.errors}">${t.questions > 0 ? `${t.questions}q • ${acc.label}` : 'Sem q.'}</span>
+          </div>
+          ${t.notes ? `<div class="text-[10px] text-slate-500 bg-slate-50 rounded px-1.5 py-1 truncate" title="${t.notes}">📝 ${t.notes}</div>` : ''}
+          <div class="flex items-center justify-end gap-1 pt-0.5">
+            <button onclick="openTaskModal('${t.id}')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700">Editar</button>
+            <button onclick="deleteTask('${t.id}')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-600">Excluir</button>
+          </div>
+        </div>`;
+    }
+
+    function quickUpdateMethod(id, method) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.method = method;
+      saveState();
+    }
+
+    function cycleTaskStatus(id) {
+      const order = ['Iniciado', 'Revisar', 'Finalizado'];
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      const next = order[(order.indexOf(t.status) + 1) % order.length];
+      applyStatusChange(t, next);
+      saveState();
+      renderPlan();
+      showToast(`Status alterado para ${next}`, 'success');
+    }
+
+    function applyStatusChange(t, newStatus) {
+      t.status = newStatus;
+      const today = new Date().toISOString().split('T')[0];
+      if (!t.initialStudyDate) t.initialStudyDate = today;
+      if (newStatus === 'Finalizado') {
+        t.completedAt = today;
+        const acc = getAccuracyInfo(t.questions, t.errors);
+        const rev = computeNextReview(acc.pct);
+        t.nextReviewDate = rev.date;
+        t.lastReviewDate = today;
+        t.reviewsCount = (t.reviewsCount || 0) + 1;
+      } else if (newStatus === 'Iniciado') {
+        t.completedAt = '';
+      }
+    }
+
+    /* Drag & Drop */
+    let draggedTaskId = null;
+    function onDragStart(e, id) {
+      draggedTaskId = id;
+      e.currentTarget.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', id);
+    }
+    function onDragEnd(e) {
+      e.currentTarget.classList.remove('dragging');
+      document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+    }
+    function onDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+    function onDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+    function onDropTask(e, newStatus) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const id = e.dataTransfer.getData('text/plain') || draggedTaskId;
+      const t = state.tasks.find(x => x.id === id);
+      if (t && t.status !== newStatus) {
+        applyStatusChange(t, newStatus);
+        saveState();
+        renderPlan();
+        showToast(`"${t.topic}" movido para ${newStatus}`, 'success');
+      }
+    }
+
+    /* =====================================================================
+       ABA B — CICLO DE ESTUDOS
+       ===================================================================== */
+    function renderCycle() {
+      const dailyMins = state.dailyLimitMinutes || 180;
+      const weeklyMins = dailyMins * 6; // Seg–Sáb
+      const totalWeight = state.subjects.reduce((acc, s) => acc + (s.weight || (s.importance === 'Alta' ? 3 : s.importance === 'Média' ? 2 : 1)), 0);
+
+      document.getElementById('cycle-daily-hours').value = formatMinutesToTime(dailyMins);
+
+      const now = new Date(); now.setHours(0, 0, 0, 0);
+      const exam = new Date(state.examDate + 'T00:00:00');
+      const weeksLeft = Math.max(1, Math.ceil((exam - now) / (86400000 * 7)));
+
+      document.getElementById('cycle-kpis').innerHTML = `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div class="text-[11px] text-slate-500">Carga Semanal (Seg–Sáb)</div>
+          <div class="font-display font-bold text-lg text-slate-900 font-mono">${formatMinutesToTime(weeklyMins)}</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div class="text-[11px] text-slate-500">Semanas até a Prova</div>
+          <div class="font-display font-bold text-lg text-blue-600">${weeksLeft}</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div class="text-[11px] text-slate-500">Horas Totais Disponíveis</div>
+          <div class="font-display font-bold text-lg text-emerald-700 font-mono">${formatMinutesToTime(weeklyMins * weeksLeft)}</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div class="text-[11px] text-slate-500">Disciplinas no Ciclo</div>
+          <div class="font-display font-bold text-lg text-slate-900">${state.subjects.length}</div>
+        </div>
+      `;
+
+      const labels = [];
+      const dataHours = [];
+      const colors = [];
+
+      const rows = state.subjects.map(s => {
+        const w = s.weight || (s.importance === 'Alta' ? 3 : s.importance === 'Média' ? 2 : 1);
+        const recWeekMins = totalWeight ? Math.round((w / totalWeight) * weeklyMins) : 0;
+        const recDayMins = Math.round(recWeekMins / 6);
+        const sTasks = state.tasks.filter(t => t.subjectId === s.id);
+        const done = sTasks.filter(t => t.status === 'Finalizado').length;
+        const pct = sTasks.length ? Math.round((done / sTasks.length) * 100) : 0;
+
+        const qTask = sTasks.reduce((a, t) => a + (Number(t.questions) || 0), 0);
+        const eTask = sTasks.reduce((a, t) => a + (Number(t.errors) || 0), 0);
+        const sLogs = state.studyLogs.filter(l => l.subjectId === s.id);
+        const qLog = sLogs.reduce((a, l) => a + (Number(l.questions) || 0), 0);
+        const eLog = sLogs.reduce((a, l) => a + (Number(l.errors) || 0), 0);
+        const acc = getAccuracyInfo(qTask + qLog, eTask + eLog);
+
+        labels.push(s.name);
+        dataHours.push(Number((recWeekMins / 60).toFixed(2)));
+        colors.push(s.color);
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 pr-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span>
+                <span class="font-semibold text-slate-800">${s.name}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-2"><span class="badge-tag text-[10px] font-bold px-1.5 py-0.5 rounded ${importanceBadge(s.importance)}">${s.importance}</span></td>
+            <td class="py-2.5 px-2 font-mono font-semibold text-slate-700">${formatMinutesToTime(recWeekMins)}</td>
+            <td class="py-2.5 px-2 font-mono text-slate-500">${formatMinutesToTime(recDayMins)}</td>
+            <td class="py-2.5 px-2 text-center">${done}/${sTasks.length}</td>
+            <td class="py-2.5 px-2 text-center font-semibold">${pct}%</td>
+            <td class="py-2.5 px-2 text-center">${qTask + qLog}</td>
+            <td class="py-2.5 pl-2 text-right font-bold ${acc.colorClass}">${acc.label}</td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('cycle-table-body').innerHTML = rows;
+
+      // Chart
+      if (charts.cycleDist) charts.cycleDist.destroy();
+      const ctx = document.getElementById('chart-cycle-dist');
+      charts.cycleDist = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data: dataHours, backgroundColor: colors, borderWidth: 1, borderColor: '#fff' }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+            tooltip: { callbacks: { label: c => `${c.label}: ${c.parsed}h/sem` } }
+          }
+        }
+      });
+    }
+
+    /* =====================================================================
+       ABA C — MATÉRIAS (EDITAL)
+       ===================================================================== */
+    function renderSubjectsTab() {
+      populateSubjectDropdowns();
+      const search = document.getElementById('mat-search').value.trim().toLowerCase();
+      const fSubj = document.getElementById('mat-filter-subj').value;
+      const fImp = document.getElementById('mat-filter-imp').value;
+
+      const container = document.getElementById('subjects-accordion');
+      const filteredSubjs = state.subjects.filter(s => !fSubj || s.id === fSubj);
+
+      container.innerHTML = filteredSubjs.map(s => {
+        const topics = state.tasks.filter(t => {
+          if (t.subjectId !== s.id) return false;
+          if (fImp && t.importance !== fImp) return false;
+          if (search && !(`${t.topic} ${t.subtopic} ${s.name}`.toLowerCase().includes(search))) return false;
+          return true;
+        });
+        const allSubjTopics = state.tasks.filter(t => t.subjectId === s.id);
+        const done = allSubjTopics.filter(t => t.status === 'Finalizado').length;
+        const pct = allSubjTopics.length ? Math.round((done / allSubjTopics.length) * 100) : 0;
+
+        return `
+          <details class="bg-white border border-slate-200 rounded-2xl overflow-hidden group" ${search || fSubj ? 'open' : ''}>
+            <summary class="px-4 py-3 cursor-pointer flex items-center justify-between gap-3 hover:bg-slate-50 list-none">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background:${s.color}"></span>
+                <span class="font-display font-bold text-sm text-slate-900 truncate">${s.name}</span>
+                <span class="badge-tag text-[10px] font-bold px-1.5 py-0.5 rounded ${importanceBadge(s.importance)}">${s.importance}</span>
+                <span class="text-xs text-slate-400">(${topics.length} assuntos)</span>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <div class="hidden sm:flex items-center gap-2 w-28">
+                  <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background:${s.color}"></div></div>
+                  <span class="text-[11px] font-bold text-slate-700">${pct}%</span>
+                </div>
+                <span class="text-xs text-slate-400 group-open:rotate-180 transition">▼</span>
+              </div>
+            </summary>
+            <div class="border-t border-slate-100 divide-y divide-slate-100 px-4 py-2">
+              ${topics.length ? topics.map(t => `
+                <div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-semibold text-slate-900">${t.topic}</div>
+                    ${t.subtopic ? `<div class="text-[11px] text-slate-500">${t.subtopic}</div>` : ''}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <span class="badge-tag text-[10px] px-1.5 py-0.5 rounded ${importanceBadge(t.importance)} font-bold">${t.importance}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">FGV: ${t.fgvIncidence || 'Média'}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">RFB: ${t.rfbHistory || 'Média'}</span>
+                    <span class="badge-tag text-[10px] px-1.5 py-0.5 rounded ${statusBadge(t.status)} font-semibold">${t.status}</span>
+                    <button onclick="openTaskModal('${t.id}')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700">Editar</button>
+                    <button onclick="deleteTask('${t.id}')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-600">Excluir</button>
+                  </div>
+                </div>`).join('') : `<div class="text-xs text-slate-400 py-4 text-center">Nenhum assunto corresponde ao filtro.</div>`}
+            </div>
+          </details>`;
+      }).join('');
+    }
+
+    /* =====================================================================
+       ABA D — ESTATÍSTICAS E PROGRESSO
+       ===================================================================== */
+    function renderStats() {
+      const total = state.tasks.length;
+      const done = state.tasks.filter(t => t.status === 'Finalizado').length;
+      const started = state.tasks.filter(t => t.status === 'Iniciado').length;
+      const review = state.tasks.filter(t => t.status === 'Revisar').length;
+      const pctDone = total ? Math.round((done / total) * 100) : 0;
+
+      const totalMins = state.studyLogs.reduce((a, l) => a + parseTimeToMinutes(l.actualTime), 0);
+      const qAll = state.tasks.reduce((a, t) => a + (Number(t.questions) || 0), 0) + state.studyLogs.reduce((a, l) => a + (Number(l.questions) || 0), 0);
+      const eAll = state.tasks.reduce((a, t) => a + (Number(t.errors) || 0), 0) + state.studyLogs.reduce((a, l) => a + (Number(l.errors) || 0), 0);
+      const accAll = getAccuracyInfo(qAll, eAll);
+
+      document.getElementById('stats-kpis').innerHTML = [
+        ['Total Tópicos', total, 'text-slate-900'],
+        ['Finalizados', done, 'text-emerald-600'],
+        ['Iniciados', started, 'text-blue-600'],
+        ['Revisar', review, 'text-amber-600'],
+        ['Conclusão', pctDone + '%', 'text-emerald-700'],
+        ['Horas Estudadas', formatMinutesToTime(totalMins), 'text-slate-900 font-mono'],
+        ['Questões', qAll, 'text-slate-900'],
+        ['Acerto Global', accAll.label, accAll.colorClass]
+      ].map(([l, v, c]) => `
+        <div class="bg-white border border-slate-200 rounded-xl p-3">
+          <div class="text-[11px] text-slate-500 font-medium">${l}</div>
+          <div class="font-display font-bold text-lg ${c}">${v}</div>
+        </div>`).join('');
+
+      // Subject data for charts
+      const subjLabels = state.subjects.map(s => s.name.split(' ')[0]);
+      const subjColors = state.subjects.map(s => s.color);
+      const subjProgress = state.subjects.map(s => {
+        const list = state.tasks.filter(t => t.subjectId === s.id);
+        return list.length ? Math.round((list.filter(t => t.status === 'Finalizado').length / list.length) * 100) : 0;
+      });
+      const subjAcc = state.subjects.map(s => {
+        const q = state.tasks.filter(t => t.subjectId === s.id).reduce((a, t) => a + (Number(t.questions) || 0), 0)
+                + state.studyLogs.filter(l => l.subjectId === s.id).reduce((a, l) => a + (Number(l.questions) || 0), 0);
+        const e = state.tasks.filter(t => t.subjectId === s.id).reduce((a, t) => a + (Number(t.errors) || 0), 0)
+                + state.studyLogs.filter(l => l.subjectId === s.id).reduce((a, l) => a + (Number(l.errors) || 0), 0);
+        return q > 0 ? Number((((q - e) / q) * 100).toFixed(1)) : 0;
+      });
+
+      if (charts.progSubj) charts.progSubj.destroy();
+      charts.progSubj = new Chart(document.getElementById('chart-progress-subj'), {
+        type: 'bar',
+        data: { labels: subjLabels, datasets: [{ label: '% Concluído', data: subjProgress, backgroundColor: subjColors, borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+      });
+
+      if (charts.accSubj) charts.accSubj.destroy();
+      charts.accSubj = new Chart(document.getElementById('chart-accuracy-subj'), {
+        type: 'bar',
+        data: {
+          labels: subjLabels,
+          datasets: [{
+            label: '% Acerto',
+            data: subjAcc,
+            backgroundColor: subjAcc.map(v => v === 0 ? '#cbd5e1' : v > 80 ? '#10b981' : v >= 70 ? '#f59e0b' : '#ef4444'),
+            borderRadius: 6
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+      });
+
+      // Weekly hours
+      const weekNums = Array.from({ length: Math.min(state.totalWeeks, 14) }, (_, i) => i + 1);
+      const plannedWeekHours = weekNums.map(w => Number((state.tasks.filter(t => t.week === w).reduce((a, t) => a + parseTimeToMinutes(t.estimatedTime), 0) / 60).toFixed(1)));
+      const actualWeekHours = weekNums.map(w => {
+        const wTasks = state.tasks.filter(t => t.week === w);
+        return Number((wTasks.reduce((a, t) => a + parseTimeToMinutes(t.actualTime), 0) / 60).toFixed(1));
+      });
+      if (charts.hoursWeek) charts.hoursWeek.destroy();
+      charts.hoursWeek = new Chart(document.getElementById('chart-hours-week'), {
+        type: 'bar',
+        data: {
+          labels: weekNums.map(w => 'S' + String(w).padStart(2, '0')),
+          datasets: [
+            { label: 'Planejadas (h)', data: plannedWeekHours, backgroundColor: '#94a3b8', borderRadius: 4 },
+            { label: 'Realizadas (h)', data: actualWeekHours, backgroundColor: '#2563eb', borderRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+
+      // Weekly accuracy evolution
+      const weekAcc = weekNums.map(w => {
+        const wTasks = state.tasks.filter(t => t.week === w);
+        const q = wTasks.reduce((a, t) => a + (Number(t.questions) || 0), 0);
+        const e = wTasks.reduce((a, t) => a + (Number(t.errors) || 0), 0);
+        return q > 0 ? Number((((q - e) / q) * 100).toFixed(1)) : 0;
+      });
+      if (charts.accWeek) charts.accWeek.destroy();
+      charts.accWeek = new Chart(document.getElementById('chart-accuracy-week'), {
+        type: 'line',
+        data: {
+          labels: weekNums.map(w => 'S' + String(w).padStart(2, '0')),
+          datasets: [{ label: '% Acerto', data: weekAcc, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.3 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+
+      // Weak subjects diagnostic
+      const weakList = state.subjects.map((s, i) => ({ s, acc: subjAcc[i] })).filter(x => x.acc > 0 && x.acc < 70);
+      document.getElementById('diag-weak-subjects').innerHTML = weakList.length
+        ? weakList.map(x => `<div class="flex items-center justify-between bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <span class="font-semibold text-red-800">${x.s.name}</span>
+            <span class="font-bold text-red-600">${x.acc}%</span>
+          </div>`).join('')
+        : `<div class="text-slate-400 italic py-2">Ainda não há disciplinas registradas abaixo de 70% de acerto.</div>`;
+
+      // Review topics diagnostic
+      const revTopics = state.tasks.filter(t => t.status === 'Revisar' || (t.questions > 0 && getAccuracyInfo(t.questions, t.errors).pct < 70));
+      document.getElementById('diag-review-topics').innerHTML = revTopics.length
+        ? revTopics.slice(0, 8).map(t => `<div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            <span><strong>${getSubject(t.subjectId).name}:</strong> ${t.topic}</span>
+            <span class="text-[10px] font-bold text-amber-700">${t.nextReviewDate || 'Revisar'}</span>
+          </div>`).join('')
+        : `<div class="text-slate-400 italic py-2">Nenhum assunto pendente de revisão prioritária no momento.</div>`;
+
+      // Kanban summary
+      document.getElementById('stats-kanban-summary').innerHTML = ['Iniciado', 'Revisar', 'Finalizado'].map(st => {
+        const list = state.tasks.filter(t => t.status === st);
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="badge-tag text-xs font-bold px-2 py-0.5 rounded ${statusBadge(st)}">${st}</span>
+              <span class="text-xs font-bold text-slate-600">${list.length}</span>
+            </div>
+            <div class="space-y-1 max-h-40 overflow-y-auto text-[11px]">
+              ${list.slice(0, 12).map(t => `<div class="bg-white border border-slate-200 rounded px-2 py-1 truncate">${t.topic}</div>`).join('') || `<div class="text-slate-400 italic">Vazio</div>`}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    /* =====================================================================
+       ABA E — TEMPO DE ESTUDOS (DIÁRIO)
+       ===================================================================== */
+    function previewLogAccuracy() {
+      const q = Number(document.getElementById('log-questions').value) || 0;
+      const e = Number(document.getElementById('log-errors').value) || 0;
+      const el = document.getElementById('log-acc-preview');
+      if (e > q) {
+        el.textContent = 'Erros > Questões!';
+        el.className = 'text-xs px-2.5 py-1.5 rounded-lg bg-red-50 border border-red-300 text-red-700 font-semibold shrink-0';
+        return;
+      }
+      const acc = getAccuracyInfo(q, e);
+      el.textContent = `Acerto: ${acc.label}`;
+      el.className = `text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 font-semibold shrink-0 ${acc.colorClass}`;
+    }
+
+    function saveStudyLog(ev) {
+      ev.preventDefault();
+      const editId = document.getElementById('log-edit-id').value;
+      const questions = Number(document.getElementById('log-questions').value) || 0;
+      const errors = Number(document.getElementById('log-errors').value) || 0;
+      if (errors > questions) {
+        showToast('A quantidade de erros não pode ser maior que a de questões respondidas.', 'error');
+        return;
+      }
+      const entry = {
+        id: editId || 'l_' + Date.now(),
+        date: document.getElementById('log-date').value,
+        subjectId: document.getElementById('log-subject').value,
+        topic: document.getElementById('log-topic').value.trim(),
+        subtopic: document.getElementById('log-subtopic').value.trim(),
+        plannedTime: formatMinutesToTime(parseTimeToMinutes(document.getElementById('log-planned').value)),
+        actualTime: formatMinutesToTime(parseTimeToMinutes(document.getElementById('log-actual').value)),
+        questions,
+        errors,
+        notes: document.getElementById('log-notes').value.trim()
+      };
+      if (editId) {
+        const idx = state.studyLogs.findIndex(l => l.id === editId);
+        if (idx >= 0) state.studyLogs[idx] = entry;
+        showToast('Registro atualizado.', 'success');
+      } else {
+        state.studyLogs.unshift(entry);
+        showToast('Sessão de estudo registrada!', 'success');
+      }
+      saveState();
+      resetLogForm();
+      renderStudyLogs();
+    }
+
+    function resetLogForm() {
+      document.getElementById('study-log-form').reset();
+      document.getElementById('log-edit-id').value = '';
+      document.getElementById('log-form-title').textContent = 'Registrar Sessão de Estudo';
+      document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('log-planned').value = '01:00h';
+      document.getElementById('log-actual').value = '01:00h';
+      previewLogAccuracy();
+    }
+
+    function editStudyLog(id) {
+      const l = state.studyLogs.find(x => x.id === id);
+      if (!l) return;
+      document.getElementById('log-edit-id').value = l.id;
+      document.getElementById('log-form-title').textContent = 'Editar Sessão de Estudo';
+      document.getElementById('log-date').value = l.date;
+      document.getElementById('log-subject').value = l.subjectId;
+      document.getElementById('log-topic').value = l.topic;
+      document.getElementById('log-subtopic').value = l.subtopic || '';
+      document.getElementById('log-planned').value = l.plannedTime;
+      document.getElementById('log-actual').value = l.actualTime;
+      document.getElementById('log-questions').value = l.questions;
+      document.getElementById('log-errors').value = l.errors;
+      document.getElementById('log-notes').value = l.notes || '';
+      previewLogAccuracy();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteStudyLog(id) {
+      if (!confirm('Deseja excluir este registro de estudo?')) return;
+      state.studyLogs = state.studyLogs.filter(l => l.id !== id);
+      saveState();
+      renderStudyLogs();
+      showToast('Registro excluído.', 'info');
+    }
+
+    function renderStudyLogs() {
+      populateSubjectDropdowns();
+      if (!document.getElementById('log-date').value) {
+        document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
+      }
+
+      // Subject total time summary
+      document.getElementById('log-subject-summary').innerHTML = state.subjects.map(s => {
+        const mins = state.studyLogs.filter(l => l.subjectId === s.id).reduce((a, l) => a + parseTimeToMinutes(l.actualTime), 0);
+        return `
+          <div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${s.color}"></span>
+              <span class="text-[11px] font-semibold text-slate-700 truncate">${s.name}</span>
+            </div>
+            <div class="font-display font-bold text-sm font-mono text-slate-900">${formatMinutesToTime(mins)}</div>
+          </div>`;
+      }).join('');
+
+      const fDate = document.getElementById('log-filter-date').value;
+      const fSubj = document.getElementById('log-filter-subject').value;
+      const fTopic = document.getElementById('log-filter-topic').value.trim().toLowerCase();
+      const fAcc = document.getElementById('log-filter-acc').value;
+
+      const list = state.studyLogs.filter(l => {
+        if (fDate && l.date !== fDate) return false;
+        if (fSubj && l.subjectId !== fSubj) return false;
+        if (fTopic && !(`${l.topic} ${l.subtopic}`.toLowerCase().includes(fTopic))) return false;
+        if (fAcc) {
+          const acc = getAccuracyInfo(l.questions, l.errors);
+          if (acc.pct === null) return false;
+          if (fAcc === 'low' && acc.pct >= 70) return false;
+          if (fAcc === 'mid' && (acc.pct < 70 || acc.pct > 80)) return false;
+          if (fAcc === 'high' && acc.pct <= 80) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('study-logs-body').innerHTML = list.length ? list.map(l => {
+        const s = getSubject(l.subjectId);
+        const acc = getAccuracyInfo(l.questions, l.errors);
+        const correct = Math.max(0, l.questions - l.errors);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 pr-2 whitespace-nowrap font-mono">${l.date}</td>
+            <td class="py-2.5 px-2"><span class="badge-tag text-[10px] font-semibold px-2 py-0.5 rounded text-white" style="background:${s.color}">${s.name}</span></td>
+            <td class="py-2.5 px-2"><div class="font-semibold text-slate-900">${l.topic}</div>${l.subtopic ? `<div class="text-[11px] text-slate-500">${l.subtopic}</div>` : ''}</td>
+            <td class="py-2.5 px-2 font-mono text-slate-500">${l.plannedTime}</td>
+            <td class="py-2.5 px-2 font-mono font-semibold text-slate-800">${l.actualTime}</td>
+            <td class="py-2.5 px-2 text-center font-mono">${l.questions} / ${l.errors} / ${correct}</td>
+            <td class="py-2.5 px-2 text-center font-bold ${acc.colorClass}">${acc.label}</td>
+            <td class="py-2.5 px-2 text-slate-500 max-w-[180px] truncate" title="${l.notes || ''}">${l.notes || '—'}</td>
+            <td class="py-2.5 pl-2 text-right whitespace-nowrap">
+              <button onclick="editStudyLog('${l.id}')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 mr-1">Editar</button>
+              <button onclick="deleteStudyLog('${l.id}')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-600">Excluir</button>
+            </td>
+          </tr>`;
+      }).join('') : `<tr><td colspan="9" class="py-8 text-center text-slate-400 italic">Nenhum registro de estudo encontrado.</td></tr>`;
+    }
+
+    /* =====================================================================
+       MODALS: TASK & SUBJECT
+       ===================================================================== */
+    function openTaskModal(id = null) {
+      populateSubjectDropdowns();
+      const weekSel = document.getElementById('tm-week');
+      weekSel.innerHTML = Array.from({ length: state.totalWeeks }, (_, i) => `<option value="${i + 1}">Semana ${String(i + 1).padStart(2, '0')}</option>`).join('');
+
+      if (id) {
+        const t = state.tasks.find(x => x.id === id);
+        if (!t) return;
+        document.getElementById('task-modal-title').textContent = 'Editar Tópico';
+        document.getElementById('tm-id').value = t.id;
+        document.getElementById('tm-subject').value = t.subjectId;
+        document.getElementById('tm-importance').value = t.importance;
+        document.getElementById('tm-topic').value = t.topic;
+        document.getElementById('tm-subtopic').value = t.subtopic || '';
+        document.getElementById('tm-week').value = t.week;
+        document.getElementById('tm-day').value = t.day;
+        document.getElementById('tm-date').value = t.plannedDate || '';
+        document.getElementById('tm-time').value = t.estimatedTime || '01:00h';
+        document.getElementById('tm-method').value = t.method || 'Aula';
+        document.getElementById('tm-status').value = t.status || 'Iniciado';
+        document.getElementById('tm-questions').value = t.questions || 0;
+        document.getElementById('tm-errors').value = t.errors || 0;
+        document.getElementById('tm-fgv').value = t.fgvIncidence || 'Média';
+        document.getElementById('tm-rfb').value = t.rfbHistory || 'Média';
+        document.getElementById('tm-notes').value = t.notes || '';
+      } else {
+        document.getElementById('task-modal-title').textContent = 'Novo Tópico';
+        document.getElementById('task-form').reset();
+        document.getElementById('tm-id').value = '';
+        document.getElementById('tm-week').value = state.activeWeek;
+        document.getElementById('tm-time').value = '01:00h';
+      }
+      document.getElementById('task-modal').classList.remove('hidden');
+    }
+
+    function closeTaskModal() {
+      document.getElementById('task-modal').classList.add('hidden');
+    }
+
+    function saveTaskForm(ev) {
+      ev.preventDefault();
+      const q = Number(document.getElementById('tm-questions').value) || 0;
+      const e = Number(document.getElementById('tm-errors').value) || 0;
+      if (e > q) {
+        showToast('Erros não podem ser superiores às questões respondidas.', 'error');
+        return;
+      }
+      const id = document.getElementById('tm-id').value;
+      const data = {
+        subjectId: document.getElementById('tm-subject').value,
+        importance: document.getElementById('tm-importance').value,
+        topic: document.getElementById('tm-topic').value.trim(),
+        subtopic: document.getElementById('tm-subtopic').value.trim(),
+        week: Number(document.getElementById('tm-week').value),
+        day: document.getElementById('tm-day').value,
+        plannedDate: document.getElementById('tm-date').value,
+        estimatedTime: formatMinutesToTime(parseTimeToMinutes(document.getElementById('tm-time').value)),
+        method: document.getElementById('tm-method').value,
+        status: document.getElementById('tm-status').value,
+        questions: q,
+        errors: e,
+        fgvIncidence: document.getElementById('tm-fgv').value,
+        rfbHistory: document.getElementById('tm-rfb').value,
+        notes: document.getElementById('tm-notes').value.trim()
+      };
+
+      if (id) {
+        const t = state.tasks.find(x => x.id === id);
+        if (t) {
+          Object.assign(t, data);
+          applyStatusChange(t, data.status);
+        }
+        showToast('Tópico atualizado com sucesso.', 'success');
+      } else {
+        const newTask = { id: 't_' + Date.now(), actualTime: '00:00h', reviewsCount: 0, ...data };
+        applyStatusChange(newTask, data.status);
+        state.tasks.push(newTask);
+        showToast('Novo tópico adicionado!', 'success');
+      }
+
+      saveState();
+      closeTaskModal();
+      renderPlan();
+      if (!document.getElementById('tab-materias').classList.contains('hidden')) renderSubjectsTab();
+    }
+
+    function deleteTask(id) {
+      if (!confirm('Tem certeza que deseja excluir este tópico?')) return;
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      saveState();
+      renderPlan();
+      if (!document.getElementById('tab-materias').classList.contains('hidden')) renderSubjectsTab();
+      showToast('Tópico excluído.', 'info');
+    }
+
+    function openSubjectModal() {
+      document.getElementById('subject-modal').classList.remove('hidden');
+    }
+    function closeSubjectModal() {
+      document.getElementById('subject-modal').classList.add('hidden');
+    }
+    function saveSubjectForm(ev) {
+      ev.preventDefault();
+      const name = document.getElementById('sm-name').value.trim();
+      const color = document.getElementById('sm-color').value;
+      const importance = document.getElementById('sm-importance').value;
+      const weight = importance === 'Alta' ? 3 : importance === 'Média' ? 2 : 1;
+      state.subjects.push({ id: 'sub_' + Date.now(), name, color, importance, weight });
+      saveState();
+      closeSubjectModal();
+      populateSubjectDropdowns();
+      renderPlan();
+      renderCycle();
+      renderSubjectsTab();
+      showToast(`Disciplina "${name}" adicionada.`, 'success');
+    }
+
+    /* =====================================================================
+       BACKUP: EXPORT JSON / CSV, IMPORT JSON, RESET
+       ===================================================================== */
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rfb-2027-atrfb-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      showToast('Backup JSON exportado.', 'success');
+    }
+
+    function exportCSV() {
+      const headers = ['Disciplina', 'Assunto', 'Subassunto', 'Importancia', 'Semana', 'Dia', 'TempoEstimado', 'Metodo', 'Status', 'Questoes', 'Erros', 'Observacoes'];
+      const rows = state.tasks.map(t => [
+        getSubject(t.subjectId).name, t.topic, t.subtopic, t.importance, t.week, t.day,
+        t.estimatedTime, t.method, t.status, t.questions, t.errors, (t.notes || '').replace(/"/g, '""')
+      ].map(v => `"${v}"`).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rfb-2027-atrfb-tarefas-${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      showToast('Planilha CSV exportada.', 'success');
+    }
+
+    function importJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.subjects || !parsed.tasks) throw new Error('Estrutura inválida.');
+          state = parsed;
+          saveState();
+          initApp();
+          showToast('Backup importado com sucesso!', 'success');
+        } catch (err) {
+          showToast('Erro ao importar JSON: arquivo inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetAll() {
+      if (!confirm('Restaurar todos os dados para o planejamento padrão? Suas alterações locais serão substituídas.')) return;
+      state = createDefaultState();
+      saveState();
+      initApp();
+      showToast('Plataforma restaurada para o padrão.', 'info');
+    }
+
+    /* =====================================================================
+       INIT
+       ===================================================================== */
+    function initApp() {
+      renderCountdown();
+      populateSubjectDropdowns();
+      switchTab('planejamento');
+    }
+
+    window.onload = initApp;
+  </script>
+
+  <!-- CLOUD SYNC MODULE (FIREBASE FIRESTORE) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const badge = document.getElementById('cloud-status-badge');
+    const setBadge = (text, cls) => {
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = `badge-tag text-[11px] font-semibold px-2 py-0.5 rounded-full border ${cls}`;
+    };
+
+    async function initCloudSync() {
+      if (typeof __firebase_config === 'undefined') {
+        setBadge('💾 Salvo localmente', 'bg-slate-100 text-slate-600 border-slate-200');
+        return;
+      }
+
+      try {
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const user = auth.currentUser;
+        if (!user) {
+          setBadge('💾 Salvo localmente', 'bg-slate-100 text-slate-600 border-slate-200');
+          return;
+        }
+
+        const stateDocRef = doc(db, 'artifacts', appId, 'users', user.uid, 'study_platform', 'state');
+        let isApplyingRemote = false;
+
+        cloudSyncFn = async (newState) => {
+          if (isApplyingRemote || !auth.currentUser) return;
+          try {
+            setBadge('🔄 Salvando na nuvem...', 'bg-blue-50 text-blue-700 border-blue-200');
+            await setDoc(stateDocRef, {
+              payload: JSON.stringify(newState),
+              updatedAt: new Date().toISOString()
+            });
+            setBadge('☁️ Sincronizado na nuvem', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+          } catch (err) {
+            console.error('Erro ao salvar na nuvem:', err);
+            setBadge('⚠️ Erro ao sincronizar', 'bg-amber-50 text-amber-700 border-amber-200');
+          }
+        };
+
+        onSnapshot(
+          stateDocRef,
+          (snap) => {
+            if (snap.exists() && snap.data()?.payload) {
+              try {
+                isApplyingRemote = true;
+                const remote = JSON.parse(snap.data().payload);
+                window.applyRemoteState(remote);
+                setBadge('☁️ Sincronizado na nuvem', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+              } catch (e) {
+                console.error('Erro ao ler dados da nuvem:', e);
+              } finally {
+                isApplyingRemote = false;
+              }
+            } else {
+              cloudSyncFn(state);
+            }
+          },
+          (err) => {
+            console.error('Erro no listener da nuvem:', err);
+            setBadge('💾 Salvo localmente', 'bg-slate-100 text-slate-600 border-slate-200');
+          }
+        );
+      } catch (e) {
+        console.error('Falha na inicialização da nuvem:', e);
+        setBadge('💾 Salvo localmente', 'bg-slate-100 text-slate-600 border-slate-200');
+      }
+    }
+
+    initCloudSync();
+  </script>
+</body>
+</html>
